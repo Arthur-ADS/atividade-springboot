@@ -1,0 +1,94 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Testando API Restful</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 500px; margin: 40px auto; padding: 0 20px; }
+        input { width: 100%; padding: 6px; margin-top: 4px; margin-bottom: 12px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; margin-bottom: 8px; cursor: pointer; }
+        #resultado { margin-top: 20px; white-space: pre; background: #f4f4f4; padding: 10px; }
+    </style>
+</head>
+<body>
+
+<h2>Testando API Restful</h2>
+
+<label>CEP</label>
+<input type="text" id="cep" placeholder="Ex: 38400100">
+
+<label>Rua:</label>
+<input type="text" id="rua">
+
+<label>Bairro:</label>
+<input type="text" id="bairro">
+
+<label>Cidade:</label>
+<input type="text" id="cidade">
+
+<button onclick="buscarEndereco()">Buscar endereço pelo CEP (GET)</button>
+<button onclick="criarEndereco()">Criar novo (POST)</button>
+<button onclick="apagarEndereco()">Apagar pelo CEP (DELETE)</button>
+<button onclick="listarEnderecos()">Listar todos os endereços</button>
+
+<div id="resultado"></div>
+
+<script>
+    const BASE_URL = 'http://localhost:8080';
+
+    async function buscarEndereco() {
+        const cep = document.getElementById('cep').value;
+        const resposta = await fetch(`${BASE_URL}/address/${cep}`);
+        if (resposta.ok) {
+            const dados = await resposta.json();
+            document.getElementById('rua').value = dados.rua;
+            document.getElementById('bairro').value = dados.bairro;
+            document.getElementById('cidade').value = dados.cidade;
+            mostrar('Endereço encontrado!');
+        } else {
+            mostrar('CEP não encontrado (404).');
+        }
+    }
+
+    async function criarEndereco() {
+        const endereco = {
+            cep:    document.getElementById('cep').value,
+            rua:    document.getElementById('rua').value,
+            bairro: document.getElementById('bairro').value,
+            cidade: document.getElementById('cidade').value
+        };
+        await fetch(`${BASE_URL}/address`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(endereco)
+        });
+        mostrar('Endereço criado com sucesso!');
+    }
+
+    async function apagarEndereco() {
+        const cep = document.getElementById('cep').value;
+        await fetch(`${BASE_URL}/address/${cep}`, { method: 'DELETE' });
+        mostrar(`Endereço com CEP ${cep} apagado (se existia).`);
+    }
+
+    async function listarEnderecos() {
+        const resposta = await fetch(`${BASE_URL}/address`);
+        const lista = await resposta.json();
+        if (lista.length === 0) {
+            mostrar('Nenhum endereço cadastrado.');
+        } else {
+            const texto = lista.map(e =>
+                `CEP: ${e.cep} | Rua: ${e.rua} | Bairro: ${e.bairro} | Cidade: ${e.cidade}`
+            ).join('\n');
+            mostrar(texto);
+        }
+    }
+
+    function mostrar(texto) {
+        document.getElementById('resultado').textContent = texto;
+    }
+</script>
+
+</body>
+</html>
